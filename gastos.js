@@ -293,6 +293,7 @@ function pintarTipoMov() {
   const valido = v => v === NUEVO || v === NUEVO_DEBO || idsCuentas().has(v);
   const desde = valido($("g-desde").value) ? $("g-desde").value : "caja";
   const hacia = valido($("g-hacia").value) ? $("g-hacia").value : (tipoMov === "pase" ? "banco" : "caja");
+  cerrarLista(); // las opciones se arman de nuevo
   $("g-desde").innerHTML = opcionesCuentas(desde);
   $("g-hacia").innerHTML = opcionesCuentas(hacia);
   pintarNuevoDeudor();
@@ -316,6 +317,7 @@ function cuentaNuevaElegida() {
 
 /** El campo del nombre aparece solo si se eligió "＋ Nuevo deudor…" o "＋ Nueva cuenta que debo…". */
 function pintarNuevoDeudor() {
+  pintarElegidas();
   const nueva = cuentaNuevaElegida();
   $("g-nuevo-l").hidden = !nueva;
   $("g-nuevo-et").textContent = nueva === NUEVO_DEBO ? "Nombre de la cuenta que debo (a quién le debés)" : "Nombre del deudor nuevo";
@@ -334,6 +336,111 @@ function abrirGastos(cuenta) {
   show("gastos");
   $("g-h").focus();
 }
+
+// ---- Lista de cuentas con buscador ("Sale de" / "Entra a") ----
+// El <select> queda escondido y sigue guardando la cuenta elegida; esto es lo que se ve y se toca.
+const sinTildes = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+let listaAbierta = "";   // "g-desde", "g-hacia" o "" si está cerrada
+let opcionActiva = "";   // la marcada con las flechas del teclado
+const panelElegir = id => $(id + "-l").querySelector(".elegir-panel");
+
+/** Escribe en cada botón el nombre de la cuenta elegida. */
+function pintarElegidas() {
+  ["g-desde", "g-hacia"].forEach(id => { $(id + "-btn").textContent = $(id).selectedOptions[0]?.textContent || "Elegir…"; });
+}
+
+/** Las cuentas que coinciden con lo buscado (cada palabra, sin importar tildes ni mayúsculas); las "＋ Nueva…" quedan siempre. */
+function pintarOpciones() {
+  const id = listaAbierta, palabras = sinTildes($(id + "-q").value).split(/\s+/).filter(Boolean);
+  const esNueva = o => o.value === NUEVO || o.value === NUEVO_DEBO;
+  const visibles = [];
+  let hayCuentas = false;
+  const html = [...$(id).querySelectorAll("optgroup")].map(g => {
+    const ops = [...g.children].filter(o => esNueva(o) || palabras.every(p => sinTildes(o.textContent).includes(p)));
+    if (ops.some(o => !esNueva(o))) hayCuentas = true;
+    if (!ops.length) return "";
+    return `<div role="group" aria-label="${esc(g.label)}"><div class="elegir-grupo" aria-hidden="true">${esc(g.label)}</div>` + ops.map(o => {
+      visibles.push(o);
+      return `<div class="elegir-op${esNueva(o) ? " nueva" : ""}" role="option" id="${id}-op-${visibles.length}" data-valor="${esc(o.value)}" aria-selected="${o.value === $(id).value}">${esc(o.textContent)}</div>`;
+    }).join("") + `</div>`;
+  }).join("");
+  $(id + "-op").innerHTML = (hayCuentas ? "" : `<p class="elegir-nada">No hay ninguna cuenta con ese nombre.</p>`) + html;
+  // Buscando, queda marcada la primera que coincide (Enter la elige); sin buscar, la que ya estaba
+  const primera = palabras.length ? visibles.find(o => !esNueva(o)) : visibles.find(o => o.value === $(id).value);
+  marcarOpcion(primera ? primera.value : "");
+  if (palabras.length) $(id + "-op").scrollTop = 0;
+}
+
+function marcarOpcion(valor) {
+  const id = listaAbierta;
+  opcionActiva = valor;
+  let activa = null;
+  $(id + "-op").querySelectorAll("[data-valor]").forEach(o => {
+    const si = o.dataset.valor === valor;
+    o.classList.toggle("activa", si);
+    if (si) activa = o;
+  });
+  if (!activa) { $(id + "-q").removeAttribute("aria-activedescendant"); return; }
+  $(id + "-q").setAttribute("aria-activedescendant", activa.id);
+  activa.scrollIntoView({ block: "nearest" });
+}
+
+function abrirLista(id) {
+  cerrarLista();
+  listaAbierta = id;
+  $(id + "-q").value = "";
+  panelElegir(id).hidden = false;
+  $(id + "-btn").setAttribute("aria-expanded", "true");
+  pintarOpciones();
+  panelElegir(id).scrollIntoView({ block: "nearest" });
+  // En la tablet no se enfoca solo: el teclado taparía la lista (se toca el buscador para escribir)
+  if (matchMedia("(pointer: fine)").matches) $(id + "-q").focus({ preventScroll: true });
+}
+
+function cerrarLista(devolverFoco) {
+  const id = listaAbierta;
+  if (!id) return;
+  listaAbierta = "";
+  panelElegir(id).hidden = true;
+  $(id + "-btn").setAttribute("aria-expanded", "false");
+  if (devolverFoco) $(id + "-btn").focus();
+}
+
+function elegirCuenta(valor) {
+  const id = listaAbierta, buscado = $(id + "-q").value.trim();
+  $(id).value = valor;
+  cerrarLista(true);
+  // Si buscó un nombre que no estaba y toca "＋ Nuevo…", ese nombre ya queda escrito
+  if ((valor === NUEVO || valor === NUEVO_DEBO) && buscado) $("g-nuevo").value = buscado;
+  $(id).dispatchEvent(new Event("change"));
+}
+
+["g-desde", "g-hacia"].forEach(id => {
+  $(id + "-btn").onclick = () => listaAbierta === id ? cerrarLista(true) : abrirLista(id);
+  $(id + "-btn").addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (listaAbierta !== id) abrirLista(id); $(id + "-q").focus(); }
+  });
+  $(id + "-q").addEventListener("input", pintarOpciones);
+  $(id + "-op").addEventListener("click", e => {
+    const o = e.target.closest("[data-valor]");
+    if (o) elegirCuenta(o.dataset.valor);
+  });
+  $(id + "-l").addEventListener("keydown", e => {
+    if (listaAbierta !== id) return;
+    if (e.key === "Escape") { e.preventDefault(); cerrarLista(true); }
+    else if (e.key === "Tab") cerrarLista(true);
+    else if (e.target.id !== id + "-q") return;
+    else if (e.key === "Enter") { e.preventDefault(); if (opcionActiva) elegirCuenta(opcionActiva); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const v = [...$(id + "-op").querySelectorAll("[data-valor]")].map(o => o.dataset.valor);
+      const i = v.indexOf(opcionActiva), paso = e.key === "ArrowDown" ? 1 : -1;
+      marcarOpcion(v[i < 0 ? (paso > 0 ? 0 : v.length - 1) : (i + paso + v.length) % v.length]);
+    }
+  });
+});
+// Tocar afuera la cierra
+document.addEventListener("pointerdown", e => { if (listaAbierta && !$(listaAbierta + "-l").contains(e.target)) cerrarLista(); });
 
 // ---- Eventos ----
 $("g-tipo-mov").addEventListener("click", e => {
@@ -362,14 +469,14 @@ $("g-guardar").onclick = () => {
   let hacia = tipoMov === "salida" ? null : $("g-hacia").value;
   if (!(monto > 0)) { errorGastos("Poné un monto mayor a cero."); $("g-monto").focus(); return; }
   const nuevas = [desde, hacia].filter(v => v === NUEVO || v === NUEVO_DEBO);
-  if (nuevas.length > 1) { errorGastos("Creá una cuenta nueva por vez: elegí una cuenta que ya exista en el otro lado."); $("g-hacia").focus(); return; }
+  if (nuevas.length > 1) { errorGastos("Creá una cuenta nueva por vez: elegí una cuenta que ya exista en el otro lado."); $("g-hacia-btn").focus(); return; }
   if (nuevas.length) {
     const nombre = $("g-nuevo").value.trim(), debo = nuevas[0] === NUEVO_DEBO;
     if (!nombre) { errorGastos(debo ? "Escribí a quién le debés." : "Escribí el nombre del deudor nuevo."); $("g-nuevo").focus(); return; }
     const d = crearCuenta(nombre, debo);
     if (desde === nuevas[0]) desde = d.id; else hacia = d.id;
   }
-  if (tipoMov === "pase" && desde === hacia) { errorGastos("Elegí dos cuentas distintas para pasar la plata."); $("g-hacia").focus(); return; }
+  if (tipoMov === "pase" && desde === hacia) { errorGastos("Elegí dos cuentas distintas para pasar la plata."); $("g-hacia-btn").focus(); return; }
 
   const actuales = movimientos();
   const m = normalizarMov({ id: nuevoIdUnico(new Set(actuales.map(x => x.id))), fecha: $("g-fecha").value, tipo: tipoMov, moneda: monedaMov, desde, hacia, monto, desc: $("g-desc").value.trim() });

@@ -320,8 +320,24 @@
         </div>
       </div>
       <div class="fields">
-        <label id="g-desde-l">Sale de<select id="g-desde"></select></label>
-        <label id="g-hacia-l">Entra a<select id="g-hacia"></select></label>
+        <div class="elegir" id="g-desde-l" data-elegir="g-desde">
+          <span class="elegir-et" id="g-desde-et">Sale de</span>
+          <select id="g-desde" hidden></select>
+          <button type="button" class="elegir-btn" id="g-desde-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="g-desde-et g-desde-btn"></button>
+          <div class="elegir-panel" hidden>
+            <div class="elegir-busca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input type="search" id="g-desde-q" role="combobox" aria-expanded="true" aria-controls="g-desde-op" aria-autocomplete="list" aria-label="Buscar cuenta por nombre" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Buscar por nombre…"></div>
+            <div class="elegir-lista" id="g-desde-op" role="listbox" aria-labelledby="g-desde-et"></div>
+          </div>
+        </div>
+        <div class="elegir" id="g-hacia-l" data-elegir="g-hacia">
+          <span class="elegir-et" id="g-hacia-et">Entra a</span>
+          <select id="g-hacia" hidden></select>
+          <button type="button" class="elegir-btn" id="g-hacia-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="g-hacia-et g-hacia-btn"></button>
+          <div class="elegir-panel" hidden>
+            <div class="elegir-busca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input type="search" id="g-hacia-q" role="combobox" aria-expanded="true" aria-controls="g-hacia-op" aria-autocomplete="list" aria-label="Buscar cuenta por nombre" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Buscar por nombre…"></div>
+            <div class="elegir-lista" id="g-hacia-op" role="listbox" aria-labelledby="g-hacia-et"></div>
+          </div>
+        </div>
         <label id="g-nuevo-l" hidden><span id="g-nuevo-et">Nombre del deudor nuevo</span><input id="g-nuevo" autocomplete="off" placeholder="Ej: Juan Pérez"></label>
         <label><span id="g-monto-et">Monto ($)</span><input id="g-monto" data-pesos type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
         <label>Fecha<input id="g-fecha" type="date"></label>
