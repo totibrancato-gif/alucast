@@ -1,8 +1,9 @@
 "use strict";
 // =========================================================================
-// Menú lateral (se abre con ☰ arriba a la izquierda), con dos secciones:
+// Menú lateral (se abre con ☰ arriba a la izquierda), con tres secciones:
 //   - Presupuestos: los tipos de abertura (abre un presupuesto de ese tipo).
 //   - Control de gastos: saldos de caja chica, banco y deudores por ventas.
+//   - Control de stock: lo que hay que reponer y acceso al stock.
 // =========================================================================
 
 /** "GALA BATIENTE" → "Gala Batiente" (los nombres vienen cargados de distintas formas). */
@@ -38,11 +39,29 @@ function renderMenuGastos() {
   <button class="btn cargar-mov" data-mgastos="">＋ Cargar movimiento</button>`;
 }
 
+function renderMenuStock() {
+  const arts = articulos(), s = existencias();
+  const reponer = arts.map(a => ({ a, cant: s[a.id] || 0 })).filter(x => estadoStock(x.a, x.cant) !== "ok")
+    .sort((x, y) => x.cant - y.cant || porArticulo(x.a, y.a));
+  $("m-stock-sub").textContent = !arts.length ? "Materiales del taller"
+    : reponer.length ? `${reponer.length} para reponer` : `${arts.length} ${arts.length === 1 ? "artículo" : "artículos"}, todo en orden`;
+  const MAX = 8;
+  $("m-stock").innerHTML = (reponer.length ? `<div class="cuentas">` + reponer.slice(0, MAX).map(({ a, cant }) => `
+    <button class="cuenta" data-mstock="${esc(a.id)}">
+      <span class="cuenta-punto ${estadoStock(a, cant) === "sin" ? "debo" : "calle"}" aria-hidden="true"></span>
+      <span class="cuenta-n">${esc(nombreArt(a))}</span>
+      <span class="cuenta-v">${cantTxt(cant)} <span class="muted">${esc(a.uni)}</span></span>
+    </button>`).join("") +
+    (reponer.length > MAX ? `<button class="cuenta sub" data-mstock="">y ${reponer.length - MAX} más…</button>` : "") + `</div>` : "") + `
+  <button class="btn cargar-mov" data-mstock="">${arts.length ? "Ver el stock" : "＋ Cargar materiales"}</button>`;
+}
+
 const menuAbierto = () => document.body.classList.contains("menu-abierto");
 
 function abrirMenu() {
   renderMenuPresupuestos();
   renderMenuGastos();
+  renderMenuStock();
   const p = $("menu-panel");
   p.removeAttribute("inert");
   p.setAttribute("aria-hidden", "false");
@@ -95,5 +114,12 @@ $("menu-panel").addEventListener("click", e => {
     cerrarMenu(false);
     abrirGastos(cuenta.dataset.mgastos);
     if (cuenta.dataset.mgastos === "") $("g-monto").focus(); // "Cargar movimiento" va directo al monto
+    return;
+  }
+
+  const art = e.target.closest("[data-mstock]");
+  if (art) {
+    cerrarMenu(false);
+    abrirStock(art.dataset.mstock);
   }
 });

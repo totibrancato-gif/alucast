@@ -26,6 +26,8 @@ const LISTAS = {
   presupuesto: { clave: CLAVES.historial, id: q => String(parseInt(q?.num) || "") },
   movimiento: { clave: CLAVES.gastos, id: m => String(m?.id ?? "") },
   deudor: { clave: CLAVES.deudores, id: d => String(d?.id ?? "") },
+  articulo: { clave: CLAVES.stockArt, id: a => String(a?.id ?? "") },
+  movstock: { clave: CLAVES.stockMov, id: m => String(m?.id ?? "") },
 };
 // Valores que se sincronizan enteros
 const AJUSTES = { lista: CLAVES.lista, empresa: CLAVES.empresa, numero: CLAVES.numero };
@@ -222,6 +224,9 @@ async function sincronizarUnaVez() {
     const [tipo, ...resto] = k.split(":");
     subir.push({ k, h: BORRADO, fila: { empresa_id: empresa, tipo, id: resto.join(":"), datos: null, borrado: true } });
   }
+  // El stock sube al final: si la nube todavía no lo acepta, lo demás ya quedó sincronizado
+  const alFinal = p => ["articulo", "movstock"].includes(p.fila.tipo) ? 1 : 0;
+  subir.sort((a, b) => alFinal(a) - alFinal(b));
   for (let i = 0; i < subir.length; i += 200) {
     const parte = subir.slice(i, i + 200);
     await pedir("/rest/v1/registros?on_conflict=empresa_id,tipo,id", {
@@ -247,7 +252,7 @@ function refrescarPantalla() {
     pintarTodo();
     const visible = [...VISTAS, ...OTRAS_VISTAS].find(k => !$("v-" + k).hidden);
     if (visible && visible !== "presu") show(visible);
-    if (typeof renderMenuPresupuestos === "function") { renderMenuPresupuestos(); renderMenuGastos(); }
+    if (typeof renderMenuPresupuestos === "function") { renderMenuPresupuestos(); renderMenuGastos(); renderMenuStock(); }
   } catch (e) { console.error(e); }
 }
 document.addEventListener("focusout", () => {

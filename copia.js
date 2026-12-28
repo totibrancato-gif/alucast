@@ -16,7 +16,7 @@ $("empresa").addEventListener("input", e => {
 
 // ---- Copia de seguridad ----
 // Incluye las marcas de actualización para que, al importar, no se vuelva a pisar la lista de precios.
-const CLAVES_COPIA = [CLAVES.lista, CLAVES.historial, CLAVES.numero, CLAVES.borrador, CLAVES.empresa, CLAVES.gastos, CLAVES.deudores,
+const CLAVES_COPIA = [CLAVES.lista, CLAVES.historial, CLAVES.numero, CLAVES.borrador, CLAVES.empresa, CLAVES.gastos, CLAVES.deudores, CLAVES.stockArt, CLAVES.stockMov,
   "alucast-precios-2026-10-12", "alucast-num-2345", "alucast-num-2345-v2", "alucast-dolar-fijo", "alucast-empresa-contacto", "alucast-probba2", "alucast-acrilico", VERSION_LISTA, "alucast-acrilico-v2", "alucast-blanco"];
 let copiaPendiente = null;
 
@@ -50,7 +50,8 @@ function prepararImport(texto) {
     copiaPendiente = o;
     const n = (o.datos[CLAVES.historial] || []).length;
     const g = (o.datos[CLAVES.gastos] || []).length;
-    $("bk-txt").textContent = `La copia tiene ${n} presupuesto(s) guardado(s)${g ? ` y ${g} movimiento(s) de gastos` : ""}, del ${dmy(String(o.exportado).slice(0, 10))}. Va a reemplazar todo lo de esta compu y de la nube (se ve en todos tus equipos).`;
+    const st = (o.datos[CLAVES.stockArt] || []).length;
+    $("bk-txt").textContent = `La copia tiene ${n} presupuesto(s) guardado(s)${g ? `, ${g} movimiento(s) de gastos` : ""}${st ? `, ${st} artículo(s) de stock` : ""}, del ${dmy(String(o.exportado).slice(0, 10))}. Va a reemplazar todo lo de esta compu y de la nube (se ve en todos tus equipos).`;
     $("bk-conf").hidden = false;
     $("bk-no").focus();
   } catch (err) {
@@ -84,6 +85,12 @@ function limpiarCopia(datos) {
     if (k === CLAVES.historial) limpio[k] = (Array.isArray(v) ? v : []).filter(q => q && typeof q === "object").map(normalizarPresupuesto).filter(q => q.num > 0);
     else if (k === CLAVES.numero) limpio[k] = parseInt(v) || NUMERO_INICIAL;
     else if (k === CLAVES.deudores) limpio[k] = normalizarDeudores(v);
+    else if (k === CLAVES.stockArt) limpio[k] = normalizarArticulos(v);
+    else if (k === CLAVES.stockMov) {
+      // Solo los movimientos de artículos que vienen en la copia (o que ya están en esta compu)
+      const arts = normalizarArticulos(datos[CLAVES.stockArt] ?? load(CLAVES.stockArt, []));
+      limpio[k] = normalizarMovsStock(v, new Set(arts.map(a => a.id)));
+    }
     else if (k === CLAVES.gastos) {
       // Los movimientos se validan contra los deudores de la copia (más la cuenta vieja "En la calle")
       const deu = normalizarDeudores(datos[CLAVES.deudores] ?? load(CLAVES.deudores, []));

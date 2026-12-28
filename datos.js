@@ -12,6 +12,8 @@ const CLAVES = {
   empresa: "alucast-empresa",      // tus datos para el PDF
   gastos: "alucast-gastos-v1",     // movimientos de caja chica, banco y deudores por ventas
   deudores: "alucast-deudores-v1", // cada cliente que te debe (una cuenta por deudor)
+  stockArt: "alucast-stock-art-v1", // artículos del control de stock
+  stockMov: "alucast-stock-mov-v1", // lo que entra y sale de cada artículo
 };
 
 // Lista de precios de fábrica: la que cargó el usuario (ver lista-fabrica.js).

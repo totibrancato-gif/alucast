@@ -4,14 +4,14 @@
 // =========================================================================
 
 const VISTAS = ["presu", "hist", "entregas", "precios", "backup"]; // las que tienen pestaña
-const OTRAS_VISTAS = ["gastos"];                                    // se abren desde el menú
+const OTRAS_VISTAS = ["gastos", "stock"];                           // se abren desde el menú
 
 function show(vista) {
   [...VISTAS, ...OTRAS_VISTAS].forEach(k => { $("v-" + k).hidden = k !== vista; });
   VISTAS.forEach(k => {
     const tab = $("t-" + k), activa = k === vista;
     tab.setAttribute("aria-selected", activa);
-    // Si la vista no tiene pestaña (gastos), "Presupuesto" queda como entrada con el teclado
+    // Si la vista no tiene pestaña (gastos, stock), "Presupuesto" queda como entrada con el teclado
     tab.tabIndex = activa || (!VISTAS.includes(vista) && k === "presu") ? 0 : -1;
   });
   aceptando = cambiando = borrando = abriendo = null;
@@ -20,6 +20,7 @@ function show(vista) {
   if (vista === "precios") renderPrecios();
   if (vista === "backup") renderEmpresa();
   if (vista === "gastos") renderGastos();
+  if (vista === "stock") renderStock();
 }
 
 /** Pestañas con teclado: flechas izquierda/derecha, Inicio y Fin. */

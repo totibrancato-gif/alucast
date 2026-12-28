@@ -364,6 +364,72 @@
     </section>
   </div>
 
+  <!-- ================= CONTROL DE STOCK (se abre desde el menú) ================= -->
+  <div id="v-stock" class="stack" aria-labelledby="s-h" hidden>
+    <section class="panel">
+      <h2 id="s-h" tabindex="-1">Control de stock</h2>
+      <div class="s-resumen" id="s-resumen"></div>
+    </section>
+
+    <section class="panel" id="s-form">
+      <h2>Nuevo movimiento de stock</h2>
+      <div class="tabs tipo-mov" role="group" aria-label="Tipo de movimiento" id="s-tipo">
+        <button class="tab" data-stipo="entrada" aria-pressed="true">Entra</button>
+        <button class="tab" data-stipo="salida" aria-pressed="false">Sale</button>
+        <button class="tab" data-stipo="conteo" aria-pressed="false">Conteo</button>
+      </div>
+      <p class="note intro" id="s-ayuda"></p>
+      <div class="fields">
+        <label class="ancho-total">Artículo<select id="s-art"></select></label>
+        <label><span id="s-cant-et">Cantidad</span><input id="s-cant" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <label>Fecha<input id="s-fecha" type="date"></label>
+        <label class="ancho-total">Nota<input id="s-nota" autocomplete="off" placeholder="Ej: compra a proveedor, obra Pérez, presupuesto 2345…"></label>
+      </div>
+      <div class="actions">
+        <button class="btn" id="s-guardar">Guardar movimiento</button>
+      </div>
+      <p class="error" id="s-error" role="alert" hidden></p>
+    </section>
+
+    <section class="panel">
+      <div class="quote-head abajo"><div><h2>Artículos</h2><p class="note intro">Tocá la cantidad para cargarle un movimiento. Con el mínimo, la app avisa cuándo hay que reponer.</p></div></div>
+      <div class="fields s-filtros">
+        <label>Buscar<input type="search" id="s-q" autocomplete="off" placeholder="Nombre o detalle…"></label>
+        <label>Categoría<select id="s-cat-f"></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="s-bajo"> Solo los que hay que reponer</label>
+      <div id="s-lista"></div>
+    </section>
+
+    <section class="panel" id="s-alta">
+      <h2>Agregar artículo</h2>
+      <div class="fields">
+        <label>Categoría<select id="s-n-cat"></select></label>
+        <label>Nombre<input id="s-n-nombre" list="s-sugerencias" autocomplete="off" placeholder="Ej: Riel Probba"></label>
+        <label>Detalle<input id="s-n-det" autocomplete="off" placeholder="Color, medida, línea…"></label>
+        <label>Unidad<select id="s-n-uni"></select></label>
+        <label>Stock inicial<input id="s-n-ini" type="text" inputmode="decimal" autocomplete="off" placeholder="Lo que hay hoy"></label>
+        <label>Mínimo<input id="s-n-min" type="text" inputmode="decimal" autocomplete="off" placeholder="Avisar con…"></label>
+      </div>
+      <datalist id="s-sugerencias"></datalist>
+      <div class="actions">
+        <button class="btn" id="s-agregar">Agregar artículo</button>
+      </div>
+      <p class="error" id="s-n-error" role="alert" hidden></p>
+    </section>
+
+    <section class="panel">
+      <div class="quote-head abajo"><h2 id="s-movs-h" tabindex="-1">Movimientos</h2>
+        <button class="btn ghost sm" id="s-ver-todos" hidden>Ver todos</button></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Fecha</th><th>Artículo</th><th class="n">Cantidad</th><th>Nota</th><th><span class="sr">Borrar</span></th></tr></thead>
+          <tbody id="s-movs"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
   <!-- ================= AJUSTES Y COPIA ================= -->
   <div id="v-backup" class="stack" role="tabpanel" aria-labelledby="t-backup" hidden>
     <section class="panel">
@@ -431,6 +497,15 @@
     </button>
     <div class="sec-cuerpo" id="m-gastos"></div>
   </section>
+
+  <section class="cajon-sec">
+    <button class="sec-cab" id="m-stock-btn" aria-expanded="true" aria-controls="m-stock">
+      <span class="sec-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
+      <span class="sec-txt"><span class="sec-t">Control de stock</span><span class="sec-s" id="m-stock-sub">Materiales del taller</span></span>
+      <span class="sec-chev" aria-hidden="true"></span>
+    </button>
+    <div class="sec-cuerpo" id="m-stock"></div>
+  </section>
 </nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -464,6 +539,7 @@
 <script src="pdf.js"></script>
 <script src="gastos.js"></script>
 <script src="menu.js"></script>
+<script src="stock.js"></script>
 <script src="nube.js"></script>
 <script src="app.js"></script>
 <script src="sw-registro.js"></script>
