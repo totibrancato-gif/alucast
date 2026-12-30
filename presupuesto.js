@@ -121,7 +121,8 @@ function render() {
   const t = totals(), enPesos = preciosCliente("UYU").total;
   // Botones "Precio en: $ Pesos / U$S Dólares"
   document.querySelectorAll("#q-moneda [data-qmoneda]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qmoneda === monedaPres)));
-  $("totales").innerHTML = `<div class="grand"><span>Precio final</span><span>${dinero(pc.total, pc.moneda)}${IVA_INC}</span></div>` +
+  $("q-iva").checked = !sinIva;
+  $("totales").innerHTML = `<div class="grand"><span>Precio final</span><span>${dinero(pc.total, pc.moneda)}${finPrecio()}</span></div>` +
     (pc.moneda === "USD" ? `<div class="chico"><span>Equivale a ${pes(enPesos)} con el dólar a $ ${num(P.dolar)}</span></div>` : "");
   const sm = items.reduce((a, it) => { const c = calc(it); a.mat += c.mat; a.mo += c.mo; a.ex += c.ex; return a; }, { mat: 0, mo: 0, ex: 0 });
   $("interno").innerHTML = `
@@ -136,7 +137,7 @@ function render() {
 
 function saveDraft() {
   const c = cliente();
-  save(CLAVES.borrador, { items, extras, especs, monedaPres, F, editIdx, numero, cli: [c.nombre, c.tel, c.fecha] });
+  save(CLAVES.borrador, { items, extras, especs, monedaPres, sinIva, F, editIdx, numero, cli: [c.nombre, c.tel, c.fecha] });
 }
 
 /** Lo que se guarda en "Guardados" para este presupuesto. */
@@ -145,7 +146,7 @@ function datosPresupuesto() {
   return { num: numero, cli: c.nombre, tel: c.tel, fecha: c.fecha, fechaTxt: fechaTxt(),
            items: structuredClone(items), extras: structuredClone(extras),
            especs: especs.filter(e => e.t.trim()).map(e => ({ t: e.t.trim() })), total: preciosCliente("UYU").total, totalUsd: preciosCliente("USD").total,
-           moneda: monedaPres, dolar: +P.dolar };
+           moneda: monedaPres, sinIva: sinIva || undefined, dolar: +P.dolar };
 }
 
 /** true si lo que está en pantalla es igual a lo último que se guardó. */
@@ -153,7 +154,7 @@ function estaGuardado() {
   const q = historial().find(x => x.num === numero);
   if (!q) return false;
   const a = normalizarPresupuesto(datosPresupuesto()); // mismo formato que lo guardado
-  return ["cli", "tel", "fecha", "items", "extras", "especs", "moneda"].every(k => JSON.stringify(q[k] ?? "") === JSON.stringify(a[k] ?? ""));
+  return ["cli", "tel", "fecha", "items", "extras", "especs", "moneda", "sinIva"].every(k => JSON.stringify(q[k] ?? "") === JSON.stringify(a[k] ?? ""));
 }
 
 function textoWhatsApp() {
@@ -174,7 +175,7 @@ function textoWhatsApp() {
     const precio = k > 1 ? `${d(pc.out[i] / k)} c/u = ${d(pc.out[i])}` : d(pc.out[i]);
     s += `${n + 1}. ${ventana(items[i])}: ${precio}\n`;
   });
-  s += `\n*PRECIO FINAL: ${dinero(pc.total, pc.moneda)}${IVA_INC}*`;
+  s += `\n*PRECIO FINAL: ${dinero(pc.total, pc.moneda)}${finPrecio()}*`;
   const specs = [...String(EMP.condiciones || "").split("\n"), ...especs.map(e => e.t)].map(x => x.trim()).filter(Boolean);
   if (specs.length) s += `\n\n*Especificaciones*\n${specs.map(x => "• " + x).join("\n")}`;
   return s + `\n\n${MENSAJE_CIERRE}`;
@@ -191,6 +192,13 @@ $("q-moneda").addEventListener("click", e => {
   render();
   toast(m === "USD" ? "Precio en dólares" : "Precio en pesos");
 });
+
+// "Incluye IVA": si se destilda, el "IVA Inc" no sale en pantalla, PDF ni WhatsApp
+$("q-iva").onchange = e => {
+  sinIva = !e.target.checked;
+  render();
+  toast(sinIva ? "Sin \"IVA Inc\" en el precio final" : "Con \"IVA Inc\" en el precio final");
+};
 
 // Especificaciones
 $("especs").addEventListener("input", e => {
@@ -304,6 +312,7 @@ $("conf-si").onclick = () => {
   extras = [];
   especs = [];
   monedaPres = "UYU";
+  sinIva = false;
   editIdx = -1;
   F = blank();
   $("c-nombre").value = "";

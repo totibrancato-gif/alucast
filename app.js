@@ -57,6 +57,7 @@ function cargarBorrador() {
     extras = (Array.isArray(b.extras) ? b.extras : []).filter(x => x && typeof x === "object");
     especs = normalizarEspecs(b.especs);
     monedaPres = b.monedaPres === "USD" ? "USD" : "UYU";
+    sinIva = b.sinIva === true;
     F = normalizarItem(b.F);
     editIdx = Number.isInteger(b.editIdx) && b.editIdx < items.length ? b.editIdx : -1;    if (parseInt(b.numero) > 0) numero = parseInt(b.numero);
     const cli = Array.isArray(b.cli) ? b.cli : [];

@@ -7,8 +7,9 @@
 // =========================================================================
 
 /** Mensaje de cierre que va en todos los presupuestos (PDF y WhatsApp). */
-/** Se agrega después del precio final (pantalla, PDF y WhatsApp). */
+/** Se agrega después del precio final (pantalla, PDF y WhatsApp), salvo que se destilde "Incluye IVA". */
 const IVA_INC = ".- IVA Inc";
+const finPrecio = () => sinIva ? ".-" : IVA_INC;
 const MENSAJE_CIERRE ="Sin otro particular, esperando que esta información sea útil y ante cualquier duda no deje de consultarnos.";
 
 // Colores del PDF (fijos: no dependen del modo oscuro)
@@ -129,7 +130,7 @@ function generarPDF() {
   color(PDF_COL.fondo, "fill"); doc.rect(xTot, y, anchoTot, 13, "F");
   color(PDF_COL.acento, "draw"); doc.setLineWidth(0.9); doc.line(xTot, y, W - M, y);
   etiqueta("Total", xTot + 5, y + 8.3);
-  fuente("bold", 15); color(PDF_COL.texto); doc.text(dinero(pc.total, pc.moneda) + IVA_INC, W - M - 5, y + 8.8, { align: "right" });
+  fuente("bold", 15); color(PDF_COL.texto); doc.text(dinero(pc.total, pc.moneda) + finPrecio(), W - M - 5, y + 8.8, { align: "right" });
   y += 22;
 
   // ---- Especificaciones, validez y cierre ----

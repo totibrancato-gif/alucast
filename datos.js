@@ -55,6 +55,7 @@ let items = [];      // ventanas del presupuesto actual
 let extras = [];     // extras generales (solo presupuestos de la versión anterior)
 let especs = [];     // especificaciones de este presupuesto (salen en el PDF): [{ t: "texto" }]
 let monedaPres = "UYU"; // moneda del precio final de este presupuesto: "UYU" (pesos) o "USD" (dólares)
+let sinIva = false;    // true si en este presupuesto no se pone "IVA Inc" después del precio final
 let numero = load(CLAVES.numero, NUMERO_INICIAL);
 
 // ---- Actualizaciones de datos (cada una corre una sola vez, igual que en la web) ----
@@ -246,6 +247,7 @@ function normalizarPresupuesto(q) {
       .map(x => ({ c: String(x.c ?? ""), monto: String(x.monto ?? "") })),
     especs: normalizarEspecs(q.especs),
     moneda: q.moneda === "USD" ? "USD" : "UYU",  // en qué moneda se le pasó el precio al cliente
+    sinIva: q.sinIva === true || undefined,      // sin "IVA Inc" en el precio final (si no está, lo lleva)
     dolar: +q.dolar || 0,                          // dólar del día en que se guardó (para mostrarlo en U$S)
     total: +q.total || 0,
   };

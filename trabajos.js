@@ -237,6 +237,7 @@ function abrir(n) {
   extras = q.extras;
   especs = q.especs;
   monedaPres = q.moneda;
+  sinIva = q.sinIva === true;
   $("c-nombre").value = q.cli;
   $("c-tel").value = q.tel;
   $("c-fecha").value = q.fecha || hoy();

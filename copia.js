@@ -105,6 +105,7 @@ function limpiarCopia(datos) {
         extras: (Array.isArray(v.extras) ? v.extras : []).filter(x => x && typeof x === "object").map(x => ({ c: texto(x.c), monto: texto(String(x.monto ?? "")) })),
         especs: normalizarEspecs(v.especs),
         monedaPres: v.monedaPres === "USD" ? "USD" : "UYU",
+        sinIva: v.sinIva === true,
         F: v.F ? normalizarItem(v.F) : null, editIdx: -1,
         numero: parseInt(v.numero) || undefined,
         cli: (Array.isArray(v.cli) ? v.cli : []).slice(0, 3).map(texto),
